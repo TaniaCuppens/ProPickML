@@ -12,7 +12,7 @@ LongitudinalDataReady<-read_csv("your/file/LongitudinalDataReady.csv")
 
 
 ##Urine specific model
-train_dataset = xgb.DMatrix(data = as.matrix(trainUrineReady[, -c(1,63)]), label = as.numeric(as.logical(trainUrineReady$class)))
+train_dataset = xgb.DMatrix(data = as.matrix(trainUrineReady[, setdiff(names(trainUrineReady), c("ID", "class"))]), label = as.numeric(as.logical(trainUrineReady$class)))
 test_dataset  = xgb.DMatrix(data = as.matrix(UrineDataReady [, colnames(train_dataset)]), label = as.numeric(as.logical(UrineDataReady$class)))
 test_dataset2  = xgb.DMatrix(data = as.matrix(SemenDataReady [, colnames(train_dataset)]), label = as.numeric(as.logical(SemenDataReady$class)))
 test_dataset3  = xgb.DMatrix(data = as.matrix(FullPatientDataReady [, colnames(train_dataset)]), label = as.numeric(as.logical(FullPatientDataReady$class)))
@@ -38,7 +38,7 @@ write_csv(as.data.frame(UrineModelPredictionsonPatientData),"your/file/UrineMode
 ##Generalizable model 
 BigComboReady<- rbind(FullPlasmaReady,trainUrineReady,SemenDataReady)
 
-train_dataset = xgb.DMatrix(data = as.matrix(BigComboReady[, -c(1,63)]), label = as.numeric(as.logical(BigComboReady$class)))
+train_dataset = xgb.DMatrix(data = as.matrix(BigComboReady[, setdiff(names(BigComboReady), c("ID", "class"))]), label = as.numeric(as.logical(BigComboReady$class)))
 test_dataset  = xgb.DMatrix(data = as.matrix(UrineDataReady [, colnames(train_dataset)]), label = as.numeric(as.logical(UrineDataReady$class)))
 test_dataset2  = xgb.DMatrix(data = as.matrix(LongitudinalDataReady [, colnames(train_dataset)]), label = as.numeric(as.logical(LongitudinalDataReady$class)))
 test_dataset3  = xgb.DMatrix(data = as.matrix(FullPatientDataReady [, colnames(train_dataset)]), label = as.numeric(as.logical(FullPatientDataReady$class)))
