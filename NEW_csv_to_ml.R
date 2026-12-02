@@ -20,7 +20,7 @@ allpaths <- file.path(path_to_Eco_folder, mzXML_files)
 AllColumns<-function(seq,filepath){
   library(splus2R)
   library(tidyverse) # god dammit always have TIDYVERSE!!!
-  newdf<-read.csv(paste(gsub("\\..*","",filepath),"summary",".csv",sep = ""), header = TRUE, sep = ",")
+  newdf<-read.csv(paste0(tools::file_path_sans_ext(filepath), "summary.csv"), header = TRUE, sep = ",")
   
   ##we want to get all the transition in the peaks and then trim down to the most important 4
   transition_columns = intersect(paste0("t",1:100), colnames(newdf))
@@ -92,7 +92,7 @@ AllColumns<-function(seq,filepath){
   }
   
   # write.csv(y,paste(gsub("\\..*","",filepath),"_",seq,".csv",sep = ""), row.names = F)
-  write.csv(y,paste(gsub("\\..*","",filepath),"_withProportions","_",seq,".csv",sep = ""), row.names = F)
+  write.csv(y,paste0(tools::file_path_sans_ext(filepath), "_withProportions_", seq, ".csv"), row.names = F)
 }
 
 
@@ -107,7 +107,7 @@ cl <- makeCluster(cores[1]-3) #not to overload your computer
 registerDoParallel(cl)
 
 for (filepath in allpaths){
-  newdf<-read.csv(paste(gsub("\\..*","",filepath),"summary",".csv",sep = ""), header = TRUE, sep = ",")
+  newdf<-read.csv(paste0(tools::file_path_sans_ext(filepath), "summary.csv"), header = TRUE, sep = ",")
   sequences<-unique(newdf$sequence)
   foreach(seq=sequences, .combine=cbind) %dopar% {
     AllColumns(seq,filepath)
@@ -128,14 +128,14 @@ stopCluster(cl)
 
 ###Combine proportion files together
 
-# Set the directory where your CSV files are located
-setwd("file/with/data")
+# Directory where your CSV files are located
+data_dir <- "file/with/data"
 
 # Define the regular expression pattern for matching the desired files
 pattern <- "*_withProportions_[A-Z].*\\.csv"
 
 # List all CSV files that match the pattern
-csv_files <- list.files(pattern = pattern)
+csv_files <- list.files(data_dir, pattern = pattern, full.names = TRUE)
 
 # Initialize an empty list to store dataframes
 dataframes <- list()
@@ -143,7 +143,7 @@ dataframes <- list()
 # Iterate through the matching CSV files, read them, and add a "filename" column
 for (file in csv_files) {
   df <- read.csv(file)
-  df$filename <- file
+  df$filename <- basename(file)
   dataframes[[file]] <- df
 }
 
@@ -157,7 +157,7 @@ combined_dataframe$filename <- sub("\\.csv$", "", combined_dataframe$filename)
 combined_dataframe <- combined_dataframe[, c("filename", names(combined_dataframe)[!names(combined_dataframe) %in% "filename"])]
 
 # Write the combined dataframe to a CSV file
-write.csv(combined_dataframe, file = "AllPeptidesAllColumnsProportions.csv", row.names = FALSE)
+write.csv(combined_dataframe, file = file.path(data_dir, "AllPeptidesAllColumnsProportions.csv"), row.names = FALSE)
 
 
 
@@ -166,14 +166,14 @@ write.csv(combined_dataframe, file = "AllPeptidesAllColumnsProportions.csv", row
 
 
 library(tidyverse)
-# # Set the directory where your CSV files are located
-setwd("file/with/data/")
+# Directory where your CSV files are located
+data_dir <- "file/with/data"
 
 #import data (skip this and use commented line if pervious step is still in evrironment to save time)
-fulldata<-read.csv("AllPeptidesAllColumnsProportions.csv", header = TRUE)
+fulldata<-read.csv(file.path(data_dir, "AllPeptidesAllColumnsProportions.csv"), header = TRUE)
 # fulldata<-combined_dataframe
 
-timedata<-read.csv("Peak Boundaries.csv", header = TRUE)
+timedata<-read.csv(file.path(data_dir, "Peak Boundaries.csv"), header = TRUE)
 
 #handle NAs
 timedata[timedata == "#N/A"] = -1
@@ -219,4 +219,4 @@ fulldata$ID <- 1:nrow(fulldata)
 fulldata <- fulldata[, c("ID", setdiff(names(fulldata), "ID"))]
 
 # Write the data frame to a CSV file
-write.csv(fulldata,"fulldatawithLabelsCorrectedProportions.csv", row.names = FALSE)
+write.csv(fulldata, file.path(data_dir, "fulldatawithLabelsCorrectedProportions.csv"), row.names = FALSE)

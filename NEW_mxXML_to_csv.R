@@ -76,7 +76,7 @@ main <- function(filepath, seqdata) {
   }
 
   # Write matched data to CSV
-  write.csv(rawdatadf, paste(gsub("\\..*","",filepath),"seqs",".csv",sep = ""), row.names = TRUE)
+  write.csv(rawdatadf, paste0(tools::file_path_sans_ext(filepath), "seqs.csv"), row.names = TRUE)
   rawdatadf_cleaned = rawdatadf %>% 
     filter(sequence != "placeholder" | ion != "placeholder" ) %>% 
     mutate(sequence_count = cumsum(c(TRUE, head(sequence, -1) != tail(sequence, -1)))) %>% # find groups of sequence
@@ -90,7 +90,7 @@ main <- function(filepath, seqdata) {
     mutate(totIntensity = rowSums(select(., starts_with("t")), na.rm=TRUE), .before = t1)
   
   # Write summary data to CSV
-  write.csv(rawdatadf_cleaned, paste(gsub("\\..*","",filepath),"summary",".csv",sep = ""), row.names = TRUE)
+  write.csv(rawdatadf_cleaned, paste0(tools::file_path_sans_ext(filepath), "summary.csv"), row.names = TRUE)
 }
 
 
