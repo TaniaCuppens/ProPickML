@@ -112,17 +112,8 @@ foreach(i=allpaths, .combine=cbind) %dopar% {
 stopCluster(cl)
 
 
-## On Linux Server
-
-library(parallel)
-
-# Read the seqdata file
-seqdata <- read.csv("path/to/data/seqdata.csv", header = FALSE, sep = ",")
-
-# Use mclapply for parallel processing and pass seqdata to the main function
-result <- mclapply(allpaths, function(i) main(i, seqdata), mc.cores = parallel::detectCores() - 2)
-
-# You can access the results in the 'result' variable
+## On Linux, mclapply(allpaths, main, seqdata = seqdata, mc.cores = cores[1] - 2) is an alternative.
+## Run only one of the two blocks: running both extracts every file twice.
 
 
 # ####Should you need too troubleshoot:
