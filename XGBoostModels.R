@@ -1,4 +1,4 @@
-install.packages("xgboost")
+library(readr)
 library(xgboost)
 
 ##import data
@@ -11,6 +11,17 @@ FullPlasmaReady<-read_csv("your/file/FullPlasmaDataReady.csv")
 LongitudinalDataReady<-read_csv("your/file/LongitudinalDataReady.csv")
 
 
+# MCC computed here: mltools was archived on CRAN
+mcc <- function(preds, actuals) {
+  # as.numeric: with integer counts, the products overflow (NA) on these data sets
+  tp <- as.numeric(sum(preds == 1 & actuals == 1)); tn <- as.numeric(sum(preds == 0 & actuals == 0))
+  fp <- as.numeric(sum(preds == 1 & actuals == 0)); fn <- as.numeric(sum(preds == 0 & actuals == 1))
+  denominator <- sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
+  # 0 when a class is never predicted or never observed, as in mltools::mcc
+  if (denominator == 0) return(0)
+  (tp * tn - fp * fn) / denominator
+}
+
 ##Urine specific model
 train_dataset = xgb.DMatrix(data = as.matrix(trainUrineReady[, setdiff(names(trainUrineReady), c("ID", "class"))]), label = as.numeric(as.logical(trainUrineReady$class)))
 test_dataset  = xgb.DMatrix(data = as.matrix(UrineDataReady [, colnames(train_dataset)]), label = as.numeric(as.logical(UrineDataReady$class)))
@@ -22,10 +33,10 @@ params <- list(booster = "gbtree", objective = "binary:logistic", eta=0.2, gamma
 set.seed(123)
 XGB <- xgb.train(params = params, data = train_dataset, watchlist <- list(train = train_dataset, test = test_dataset), eval_metric = "aucpr", print_every_n = 10, nrounds = 100)
 
-mltools::mcc(preds = as.numeric(predict(XGB, train_dataset) >= 0.5), actuals = as.numeric(as.logical(trainUrineReady$class)))# MCC = 0.9975928
-mltools::mcc(preds = as.numeric(predict(XGB, test_dataset) >= 0.5), actuals = as.numeric(as.logical(UrineDataReady$class)))# MCC = 0.8933487
-mltools::mcc(preds = as.numeric(predict(XGB, test_dataset2) >= 0.5), actuals = as.numeric(as.logical(SemenDataReady$class)))# MCC = 0.1997602
-mltools::mcc(preds = as.numeric(predict(XGB, test_dataset3) >= 0.5), actuals = as.numeric(as.logical(FullPatientDataReady$class)))# MCC =  0.82519 
+mcc(preds = as.numeric(predict(XGB, train_dataset) >= 0.5), actuals = as.numeric(as.logical(trainUrineReady$class)))# MCC = 0.9975928
+mcc(preds = as.numeric(predict(XGB, test_dataset) >= 0.5), actuals = as.numeric(as.logical(UrineDataReady$class)))# MCC = 0.8933487
+mcc(preds = as.numeric(predict(XGB, test_dataset2) >= 0.5), actuals = as.numeric(as.logical(SemenDataReady$class)))# MCC = 0.1997602
+mcc(preds = as.numeric(predict(XGB, test_dataset3) >= 0.5), actuals = as.numeric(as.logical(FullPatientDataReady$class)))# MCC =  0.82519 
 
 ##Export Predictions for Patient Data
 IDs<- FullPatientDataReady$ID 
@@ -48,8 +59,8 @@ params <- list(booster = "gbtree", objective = "binary:logistic", eta=0.2, gamma
 set.seed(123)
 XGB <- xgb.train(params = params, data = train_dataset, watchlist <- list(train = train_dataset, test = test_dataset), eval_metric = "aucpr", print_every_n = 10, nrounds = 100)
 
-mltools::mcc(preds = as.numeric(predict(XGB, train_dataset) >= 0.5), actuals = as.numeric(as.logical(BigComboReady$class)))# MCC = 0.97
-mltools::mcc(preds = as.numeric(predict(XGB, test_dataset) >= 0.5), actuals = as.numeric(as.logical(UrineDataReady$class)))# MCC = 0.89
-mltools::mcc(preds = as.numeric(predict(XGB, test_dataset2) >= 0.5), actuals = as.numeric(as.logical(LongitudinalDataReady$class)))# MCC = 0.88
-mltools::mcc(preds = as.numeric(predict(XGB, test_dataset3) >= 0.5), actuals = as.numeric(as.logical(FullPatientDataReady$class)))# MCC =  0.83
+mcc(preds = as.numeric(predict(XGB, train_dataset) >= 0.5), actuals = as.numeric(as.logical(BigComboReady$class)))# MCC = 0.97
+mcc(preds = as.numeric(predict(XGB, test_dataset) >= 0.5), actuals = as.numeric(as.logical(UrineDataReady$class)))# MCC = 0.89
+mcc(preds = as.numeric(predict(XGB, test_dataset2) >= 0.5), actuals = as.numeric(as.logical(LongitudinalDataReady$class)))# MCC = 0.88
+mcc(preds = as.numeric(predict(XGB, test_dataset3) >= 0.5), actuals = as.numeric(as.logical(FullPatientDataReady$class)))# MCC =  0.83
 
