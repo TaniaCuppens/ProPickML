@@ -98,11 +98,19 @@ main <- function(filepath, seqdata) {
 library(foreach)
 library(doParallel)
 
+seqdata <- read.csv("path/to/data/seqdata.csv", header = FALSE, sep = ",")
+# V8 (weight) stays in the summary table and identifies its rows: a weight that varies
+# between the transitions of a peptide would split each cycle into one row per transition
+if (any(names(seqdata) == 'V8')) {
+  weights_per_peptide <- tapply(seqdata$V8, seqdata$V4, function(x) length(unique(x)))
+  if (any(weights_per_peptide > 1)) {
+    stop("V8 varies between the transitions of: ", paste(names(which(weights_per_peptide > 1)), collapse = ", "))
+  }
+}
 #setup parallel backend to use many processors
 cores=detectCores()
 cl <- makeCluster(cores[1]-2) #not to overload your computer
 registerDoParallel(cl)
-seqdata <- read.csv("path/to/data/seqdata.csv", header = FALSE, sep = ",")
 foreach(i=allpaths, .combine=cbind) %dopar% {
   
   main(i,seqdata)
