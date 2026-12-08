@@ -193,9 +193,16 @@ in.interval = function(value, interval) {
 }
 
 #Get correspondance between fulldata$filename and timedata$File.Name and timedata$Peptide.Modified.Sequence
-obs = paste0(str_remove(timedata$File.Name, ".raw"),"_withProportions","_", timedata$Peptide.Modified.Sequence)
+obs = paste0(str_remove(timedata$File.Name, "\\.raw$"),"_withProportions","_", timedata$Peptide.Modified.Sequence)
 timedata$obs = obs
 obs[!(obs %in% fulldata$filename)] #Pools may appear here as are not included in the analysis
+
+#One row per chromatogram is expected: with several rows (e.g. two precursor charges),
+#their start and end times would be mixed up in the interval
+repeated = unique(obs[duplicated(obs) & obs %in% fulldata$filename])
+if(length(repeated) > 0){
+  stop("several rows in Peak Boundaries.csv for: ", paste(repeated, collapse = ", "))
+}
 
 
 class = c()
@@ -203,7 +210,8 @@ for(i in 1:nrow(fulldata)){
   echantillon = fulldata$filename[i]
   time = fulldata$rtimes[i]
   row_in_time_data = which(timedata$obs %in% echantillon)
-  interval = unique(60*c(timedata$Min.Start.Time[row_in_time_data], timedata$Max.End.Time[row_in_time_data]))
+  #rows with both boundaries #N/A give [-60, -60]: no candidate is in the interval
+  interval = 60*c(timedata$Min.Start.Time[row_in_time_data], timedata$Max.End.Time[row_in_time_data])
   class = c(class, in.interval(value = time, interval = interval))
 }
 
