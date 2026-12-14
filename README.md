@@ -13,6 +13,22 @@ We also recommend placing all code and mzXML files in one directory for ease of 
 6. Run XGBoostModel.R with the datsets from dataset.zip to run the models and verify results. Add in your own preprocessed datasets to train a personnalized model.
 7. Use xgb_urine.model or xgb_general.model to try out the pre-trained Urine specific and generalizable model on your data
 
+### Column order of the pre-trained models
+
+The model files do not store the feature names: predict() uses the columns by position, and a matrix with its columns in another order gives wrong predictions without any error.
+
+- xgb_general.model expects the order written by NEW_ML_final_prep.R (the order of LongitudinalDataReady.csv).
+- xgb_urine.model expects the order of trainUrineReady.csv (in datasets.zip): for each point of the window, the four Proportions columns, then the four Percent columns.
+
+Select the columns by name before predicting with xgb_urine.model:
+
+```r
+library(xgboost)
+ready <- read.csv("FullDataReady.csv")
+urine_order <- setdiff(names(read.csv("trainUrineReady.csv", nrows = 1)), c("ID", "class"))
+probability <- predict(xgb.load("xgb_urine.model"), as.matrix(ready[, urine_order]))
+```
+
 Please read comments carefully in each code file for precise instructions
 
 Should you use the tool in your research please cite: 
