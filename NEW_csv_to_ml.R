@@ -197,11 +197,12 @@ obs = paste0(str_remove(timedata$File.Name, "\\.raw$"),"_withProportions","_", t
 timedata$obs = obs
 obs[!(obs %in% fulldata$filename)] #Pools may appear here as are not included in the analysis
 
-#One row per chromatogram is expected: with several rows (e.g. two precursor charges),
-#their start and end times would be mixed up in the interval
-repeated = unique(obs[duplicated(obs) & obs %in% fulldata$filename])
+#Skyline writes one row per precursor (charge, isotope label): identical rows count once.
+#Rows with different boundaries for one chromatogram would be mixed up in the interval
+timedata = timedata[!duplicated(timedata[, c("obs", "Min.Start.Time", "Max.End.Time")]), ]
+repeated = unique(timedata$obs[duplicated(timedata$obs) & timedata$obs %in% fulldata$filename])
 if(length(repeated) > 0){
-  stop("several rows in Peak Boundaries.csv for: ", paste(repeated, collapse = ", "))
+  stop("different boundaries in Peak Boundaries.csv for: ", paste(repeated, collapse = ", "))
 }
 
 
